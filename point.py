@@ -3,11 +3,8 @@ A class for points used in the GIS Algorithms book.
 
 Change history
 
-  September 2026
-    Revert repr to back to the object creation
-    Change getitem to call a list
-    Change iter to return a list of x and y
-    Change next
+  November 29, 2026
+    Add to_dict for serialization
 
   October 3, 2024
     Now the class is iterable
@@ -82,9 +79,10 @@ class Point:
     #     self.key = key
     def __init__(self, *args, **kwargs): # x=None, y=None, key=None):
         '''
-        But x and y can be None. If not, they need to be numerical.
-        key is the attributes and can be of any type.
-        idx is internal index.
+        Both x and y can be None. If not, they need to be numerical.
+
+        Key is the attributes and can be of any type.
+
         An exception will be raised if a non-numerical value is used in either x or y.
         '''
         self.x = None
@@ -133,14 +131,20 @@ class Point:
             except Exception as e:
                 print(e)
                 raise Exception('YCoordinateTypeError') from None # don't traceback
-             
+
+    # A helper for serialization used as 
+    #     json.dump(data, file, default=lambda o: o.to_dict())
+    # This is not exactly necessary since our data is simple and we can use this instead:
+    #     json.dump(data, file, default=lambda o: o.__dict__)
+    def to_dict(self):
+        return {'x': self.x, 'y': self.y, 'key': self.key}
+
     def __getitem__(self, i):
-        # if i==0: 
-        #     return self.x
-        # if i==1: 
-        #     return self.y
-        # return None
-        return [self.x, self.y][i]
+        if i==0: 
+            return self.x
+        if i==1: 
+            return self.y
+        return None
     def __len__(self):
         return 2
     def __eq__(self, other):
@@ -185,26 +189,33 @@ class Point:
                 or not isinstance(self.y, (int, float)):
             return False
         return True
-    def __iter__(self):
-        return iter([self.x, self.y]);
     def __str__(self):
         '''NaP: Not a point'''
         if not self.isvalid():
             return 'NaP'
         fmtstr = f'({self.x}' if isinstance(self.x, int) else f'({self.x:.1f}'
         fmtstr += f', {self.y})' if isinstance(self.y, int) else f', {self.y:.1f})'
+        # if isinstance(self.x, (int)):
+        #     fmtstr = f'({self.x}, '
+        # else:
+        #     fmtstr = f'({self.x:.1f}, '
+        # if isinstance(self.y, (int)):
+        #     fmtstr += f'{self.y})'
+        # else:
+        #     fmtstr += f'{self.y:.1f})'
         return fmtstr
     def __repr__(self):
-        return f'Point({self.x}, {self.y})'
-        # return f'[{self.x}, {self.y}]'
+        # return f'Point({self.x}, {self.y})'
+        return f'[{self.x}, {self.y}]'
     def distance(self, other):
         return sqrt((self.x-other.x)**2 + (self.y-other.y)**2)
 
-    # def __iter__(self):
-    #     return self
+    def __iter__(self):
+        return self
     def __next__(self):
         if self.idx >= len(self):
             self.idx = 0
             raise StopIteration
-        self.idx += 1
-        return [self.x, self.y][self.idx-1]
+        else:
+            self.idx += 1
+            return self[self.idx-1]
